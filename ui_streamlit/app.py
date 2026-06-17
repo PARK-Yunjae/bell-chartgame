@@ -116,7 +116,10 @@ with st.sidebar:
         st.caption("분봉 모드: 5분봉 캔들 + 5분봉 20MA")
     mas = st.multiselect("이동평균선", [5, 20, 60, 120, 240],
                          default=[5, 20] if data_mode == "minute" else [5, 20, 60, 120, 240])
-    window = st.select_slider("표시 기간(봉)", options=[60, 120, 250], value=120)
+    if data_mode == "daily":
+        window = st.select_slider("표시 기간(봉)", options=[60, 120, 250], value=120)
+    else:
+        window = None  # 분봉은 당일 전체 표시
     if not bundle.available():
         st.warning("data_bundle 없음 → 로컬 원천에서 즉석 생성 중", icon="⚠️")
 
@@ -194,13 +197,13 @@ else:
         m[0].metric("다음날", f"{oc['next_return_pct']:+.2f}%")
         m[1].metric("5일 후", f"{oc['horizon_return_pct']:+.2f}%")
         m[2].metric("구간 고점", f"{oc['horizon_max_pct']:+.2f}%")
-        m[3].metric("종목", f"{scn.code} {scn.name}", help=f"T = {scn.anchor.date()}")
+        m[3].metric("종목", scn.name, help=f"{scn.code} · 기준일 {scn.anchor.date()}")
     else:
         m = st.columns(4)
         m[0].metric("보유 종료까지", f"{oc['horizon_return_pct']:+.2f}%")
         m[1].metric("구간 고점", f"{oc['horizon_max_pct']:+.2f}%")
         m[2].metric("구간 저점", f"{oc['horizon_min_pct']:+.2f}%")
-        m[3].metric("종목", f"{scn.code} {scn.name}", help=f"컷오프 {scn.anchor}")
+        m[3].metric("종목", scn.name, help=f"{scn.code} · 컷오프 {scn.anchor}")
 
     if game == "decision" and st.session_state.t3stats:
         with st.expander("📊 의사결정 약점 리포트 (시스템 신호별 일치율)"):

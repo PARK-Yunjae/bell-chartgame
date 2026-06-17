@@ -88,9 +88,17 @@ def build_play_figure(
         dragmode=False,  # 모바일 터치 스크롤 방해 줄임
     )
     fig.update_annotations(font_size=12)  # 서브플롯 제목(겹침 완화)
-    # 날짜 숨김 + 패널을 가로지르는 세로 가이드선(캔들↔수급 정렬 확인용)
+    # 패널을 가로지르는 세로 가이드선(캔들↔수급 정렬 확인용). 기본은 축 라벨 숨김.
     fig.update_xaxes(showticklabels=False, showspikes=True, spikemode="across",
                      spikecolor="#999", spikethickness=1, spikedash="dot")
+    # 분봉은 시간(HH:MM)만 노출 — 날짜는 숨김 유지(식별/부정행위 방지엔 무관)
+    if "dt" in df.columns:
+        times = pd.to_datetime(df["dt"]).dt.strftime("%H:%M").tolist()
+        step = max(1, len(df) // 8)
+        vals = list(range(0, len(df), step))
+        fig.update_xaxes(showticklabels=True, tickmode="array", tickvals=vals,
+                         ticktext=[times[i] for i in vals], tickangle=0,
+                         row=len(panels), col=1)
     # 숫자 천단위 콤마 (축·호버 모두) — 한국식 표기
     fig.update_yaxes(tickformat=",", hoverformat=",")
 
