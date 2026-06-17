@@ -83,11 +83,16 @@ def recent_supply_table(scn, show_short):
     import pandas as pd
     h = scn.history.tail(5).reset_index(drop=True)
     n = len(h)
-    data = {"시점": [("T" if i == n - 1 else f"T-{n - 1 - i}") for i in range(n)],
-            "외인(주)": h["foreign_net"].astype("Int64"),
-            "기관(주)": h["inst_net"].astype("Int64")}
+
+    def fmt(v):
+        return "-" if pd.isna(v) else f"{int(v):,}"   # 천단위 콤마, 단위=주(1주)
+
+    labels = [("기준일" if (n - 1 - i) == 0 else f"{n - 1 - i}일 전") for i in range(n)]
+    data = {"시점": labels,
+            "외인 순매수(주)": [fmt(v) for v in h["foreign_net"]],
+            "기관 순매수(주)": [fmt(v) for v in h["inst_net"]]}
     if show_short and "short_ratio" in h.columns:
-        data["공매도(%)"] = h["short_ratio"].round(2)
+        data["공매도 비중(%)"] = [("-" if pd.isna(v) else f"{v:.2f}") for v in h["short_ratio"]]
     return pd.DataFrame(data).set_index("시점")
 
 
@@ -145,7 +150,7 @@ st.plotly_chart(
     use_container_width=True,
 )
 if show_supply and "foreign_net" in scn.history.columns and scn.history["foreign_net"].notna().any():
-    st.caption("최근 5거래일 수급 (양수=순매수)")
+    st.caption("최근 5거래일 수급 · 단위 주(1주), 양수=순매수 · '기준일'=예측 직전 마지막 봉")
     st.dataframe(recent_supply_table(scn, show_short), use_container_width=True)
 
 # ---- 입력 ------------------------------------------------------------------

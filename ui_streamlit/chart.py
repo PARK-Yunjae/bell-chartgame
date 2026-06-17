@@ -62,8 +62,11 @@ def build_play_figure(
                           row=row["price"], col=1)
 
     # 거래량
+    # 거래량 색: 양봉(종가≥시가)=빨강 / 음봉=파랑 (한국 차트 관례)
+    vol_color = [UP if c >= o else DOWN for o, c in zip(df["open"], df["close"])]
     fig.add_trace(go.Bar(x=x, y=df["volume"], name="거래량", showlegend=False,
-                         marker_color="#c2c7cc"), row=row["volume"], col=1)
+                         marker_color=vol_color, marker_line_width=0),
+                  row=row["volume"], col=1)
 
     # 수급
     if "supply" in row:
@@ -88,6 +91,8 @@ def build_play_figure(
     # 날짜 숨김 + 패널을 가로지르는 세로 가이드선(캔들↔수급 정렬 확인용)
     fig.update_xaxes(showticklabels=False, showspikes=True, spikemode="across",
                      spikecolor="#999", spikethickness=1, spikedash="dot")
+    # 숫자 천단위 콤마 (축·호버 모두) — 한국식 표기
+    fig.update_yaxes(tickformat=",", hoverformat=",")
 
     if reveal:
         boundary = len(h) - 0.5
