@@ -17,15 +17,29 @@ BUNDLE_DIR = Path(__file__).resolve().parents[1] / "data_bundle"
 _DROP = ["sid", "role", "i"]
 
 
+_NUMERIC = ["open", "high", "low", "close", "volume", "ma5", "ma20", "ma60",
+            "ma120", "ma240", "support_prev_low", "support_20",
+            "foreign_net", "inst_net", "indiv_net", "short_ratio"]
+
+
 def available() -> bool:
-    return (BUNDLE_DIR / "bars.parquet").exists() and (BUNDLE_DIR / "meta.parquet").exists()
+    return bool(list(BUNDLE_DIR.glob("bars_*.parquet"))) or (BUNDLE_DIR / "bars.parquet").exists()
+
+
+def _read(prefix):
+    parts = sorted(BUNDLE_DIR.glob(f"{prefix}_*.parquet"))
+    if parts:
+        return pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    return pd.read_parquet(BUNDLE_DIR / f"{prefix}.parquet")
 
 
 @functools.lru_cache(maxsize=1)
 def _load():
-    bars = pd.read_parquet(BUNDLE_DIR / "bars.parquet")
-    meta = pd.read_parquet(BUNDLE_DIR / "meta.parquet")
-    return bars, meta
+    bars = _read("bars")
+    for c in _NUMERIC:                 # 부분파일 간 dtype 혼합(object) 방지
+        if c in bars.columns:
+            bars[c] = pd.to_numeric(bars[c], errors="coerce")
+    return bars, _read("meta")
 
 
 def meta_table() -> pd.DataFrame:
