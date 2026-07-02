@@ -59,6 +59,17 @@ def _record(res):
     s["points"] += res["points"]
     if res.get("correct") or res.get("match"):
         s["correct"] += 1
+    # 방향게임 base rate 추적 (실력 = 적중률 vs '다수방향 찍기', 점수 아님)
+    if res.get("kind") == "dir" and not res.get("push"):
+        s["dir_plays"] = s.get("dir_plays", 0) + 1
+        s["dir_correct"] = s.get("dir_correct", 0) + int(bool(res.get("correct")))
+        if res.get("actual_direction") == "up":
+            s["dir_up"] = s.get("dir_up", 0) + 1
+    try:                              # 찍기 기록 영속화(세션 넘어 실력 측정) — 실패해도 게임 무중단
+        from core import playlog
+        playlog.append_play(st.session_state.scn, res, res.get("kind", "decision"))
+    except Exception:
+        pass
     st.session_state.result = res
     st.session_state.phase = "reveal"
 
@@ -145,6 +156,15 @@ c = st.columns(3)
 c[0].metric("플레이", score["plays"])
 c[1].metric("적중", f"{score['correct']}/{score['plays']}  ({acc})")
 c[2].metric("점수", score["points"])
+# 실력 = '적중률 vs 다수방향(base rate)' 엣지. 점수는 게임용(코인플립도 누적 +라 착시).
+_dp = score.get("dir_plays", 0)
+if _dp >= 10:
+    _base = max(score.get("dir_up", 0), _dp - score.get("dir_up", 0)) / _dp * 100
+    _edge = score["dir_correct"] / _dp * 100 - _base
+    st.caption(
+        f"🎯 방향 적중률 **{score['dir_correct'] / _dp * 100:.0f}%** vs 다수방향(base) {_base:.0f}% "
+        f"→ 엣지 **{_edge:+.0f}%p** (N={_dp}) · *점수 아닌 이 엣지가 실력. ⚠️생존편향(상폐 제외)으로 실제론 더 낮음*"
+    )
 
 # ---- 차트 ------------------------------------------------------------------
 st.plotly_chart(
